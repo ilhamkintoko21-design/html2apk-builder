@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WA Bug Tools — Simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#080d0b;--panel:#101a15;--line:#1d3b2b;--green:#36ef91;--muted:#8ba99a;--red:#ff6677}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#10291c 0,#080d0b 55%);font:15px system-ui,Arial;color:#e8fff1;min-height:100vh}
+header{padding:24px 18px 18px;text-align:center;border-bottom:1px solid var(--line)}
+.logo{font-size:12px;letter-spacing:4px;color:var(--green);font-weight:800}.title{font-size:27px;font-weight:900;margin:7px 0 3px}.sub{font-size:12px;color:var(--muted)}
+main{max-width:720px;margin:auto;padding:16px}.card{background:linear-gradient(145deg,#111d16,#0d1511);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 10px 30px #0005}
+h2{font-size:14px;letter-spacing:1.4px;color:var(--green);margin:0 0 14px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+input,textarea,select{width:100%;border:1px solid #254b36;border-radius:10px;background:#08110c;color:#e8fff1;padding:12px;font:inherit;outline:none}
+textarea{min-height:82px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--green)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btns{display:flex;gap:10px;margin-top:14px}
+button{border:0;border-radius:10px;padding:12px 15px;font-weight:800;font-size:13px;cursor:pointer;flex:1}
+.primary{background:var(--green);color:#06140c}.secondary{background:#1b3024;color:#caffdf;border:1px solid #2d5940}
+button:disabled{opacity:.45;cursor:not-allowed}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:#66756c}.dot.on{background:var(--green);box-shadow:0 0 12px var(--green)}
+.progress{height:8px;border-radius:20px;background:#07100b;overflow:hidden;margin:12px 0 6px;border:1px solid #1b3928}.bar{height:100%;width:0;background:linear-gradient(90deg,#1b9b5a,var(--green));transition:width .25s}
+.log{height:180px;overflow:auto;background:#050a07;border:1px solid #1c3526;border-radius:10px;padding:10px;font:12px ui-monospace,monospace;color:#9eeabb}.log p{margin:0 0 7px}.log span{color:#527e64}.notice{font-size:12px;line-height:1.5;color:#a9c4b3;border-left:3px solid #d6a63b;padding:9px 11px;background:#211b0d;border-radius:5px}
+.preview{border:1px dashed #2a5139;border-radius:12px;padding:15px;text-align:center;color:var(--muted);min-height:90px;display:grid;place-items:center}
+.glitch{animation:glitch .18s steps(2) infinite;color:var(--green);text-shadow:2px 0 #ff5577,-2px 0 #52aaff}
+@keyframes glitch{0%{transform:translate(0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,1px)}}
+footer{text-align:center;color:#5e806c;font-size:11px;padding:5px 10px 25px}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.title{font-size:23px}}
+</style>
+</head>
+<body>
+<header><div class="logo">LOCAL LAB / ANDROID</div><div class="title">WA BUG TOOLS</div><div class="sub">WhatsApp-style visual simulator • Offline</div></header>
+<main>
+<section class="card">
+<h2>01 / SIMULATION CONFIG</h2>
+<label>Nama simulasi</label><input id="simName" maxlength="40" value="Glitch UI Demo" placeholder="Nama simulasi">
+<div class="grid">
+<div><label>Mode efek</label><select id="mode"><option value="glitch">Glitch visual</option><option value="loading">Loading palsu</option><option value="error">Dialog error demo</option><option value="flood">Log aktivitas</option></select></div>
+<div><label>Durasi (detik)</label><select id="duration"><option value="5">5 detik</option><option value="10" selected>10 detik</option><option value="20">20 detik</option></select></div>
+</div>
+<label>Teks demo (tidak dikirim ke WhatsApp)</label><textarea id="demoText" maxlength="180">Ini hanya simulasi visual lokal.</textarea>
+<div class="btns"><button class="primary" id="start">▶ START SIMULASI</button><button class="secondary" id="stop" disabled>■ STOP</button></div>
+</section>
+<section class="card">
+<h2>02 / LIVE PREVIEW</h2>
+<div class="status"><i class="dot" id="dot"></i><span id="state">IDLE — menunggu simulasi</span><span style="margin-left:auto" id="timer">0s</span></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="preview" id="preview">Preview efek akan muncul di sini</div>
+</section>
+<section class="card">
+<h2>03 / ACTIVITY LOG</h2>
+<div class="log" id="log" aria-live="polite"><p><span>[SYSTEM]</span> WA Bug Tools siap.</p><p><span>[INFO]</span> Semua efek berjalan lokal di halaman ini.</p></div>
+<div class="btns"><button class="secondary" id="clear">CLEAR LOG</button><button class="secondary" id="reset">RESET PREVIEW</button></div>
+</section>
+<div class="notice">⚠️ Mode aman: aplikasi ini hanya membuat animasi dan log contoh di perangkatmu. Tidak mengirim payload, menghubungi nomor, mengubah WhatsApp, atau mengganggu perangkat lain.</div>
+</main>
+<footer>WA BUG TOOLS · LOCAL SIMULATOR · NO NETWORK ACTIONS</footer>
+<script>
+const $=id=>document.getElementById(id);
+let interval=null,started=0,total=10;
+function log(msg){const p=document.createElement('p');const t=new Date().toLocaleTimeString();const s=document.createElement('span');s.textContent='['+t+'] ';p.append(s,document.createTextNode(msg));$('log').append(p);$('log').scrollTop=$('log').scrollHeight;}
+function stop(done=false){if(interval)clearInterval(interval);interval=null;$('start').disabled=false;$('stop').disabled=true;$('dot').classList.remove('on');$('state').textContent=done?'SELESAI':'STOPPED';if(done)log('Simulasi selesai.');else log('Simulasi dihentikan.');}
+function runEffect(mode,text,elapsed){
+ const p=$('preview');p.className='preview';
+ if(mode==='glitch'){p.innerHTML='';const b=document.createElement('strong');b.textContent=text||'GLITCH DEMO';b.className='glitch';p.append(b);}
+ else if(mode==='loading'){p.textContent='Memproses simulasi' + '.'.repeat((elapsed%3)+1);}
+ else if(mode==='error'){p.textContent='⚠ DEMO ERROR — ini hanya tampilan contoh.';}
+ else {p.textContent='▰ '.repeat((elapsed%5)+1)+' Aktivitas simulasi lokal';}
+}
+$('start').addEventListener('click',()=>{
+ if(interval)return;total=Number($('duration').value);started=Date.now();const mode=$('mode').value,text=$('demoText').value,name=$('simName').value||'Simulasi';
+ $('start').disabled=true;$('stop').disabled=false;$('dot').classList.add('on');$('state').textContent='RUNNING — '+name;log('Mulai: '+name+' / mode '+mode);runEffect(mode,text,0);
+ interval=setInterval(()=>{const elapsed=Math.floor((Date.now()-started)/1000);$('timer').textContent=elapsed+'s';$('bar').style.width=Math.min(100,elapsed/total*100)+'%';runEffect(mode,text,elapsed);if(elapsed>=total){clearInterval(interval);interval=null;$('start').disabled=false;$('stop').disabled=true;$('dot').classList.remove('on');$('state').textContent='SELESAI';$('bar').style.width='100%';log('Simulasi selesai. Tidak ada pesan yang dikirim.');}},250);
+});
+$('stop').addEventListener('click',()=>stop(false));
+$('clear').addEventListener('click',()=>{$('log').textContent='';log('Log dibersihkan.');});
+$('reset').addEventListener('click',()=>{$('preview').className='preview';$('preview').textContent='Preview efek akan muncul di sini';$('bar').style.width='0%';$('timer').textContent='0s';$('state').textContent='IDLE — menunggu simulasi';$('dot').classList.remove('on');log('Preview di-reset.');});
+</script>
+</body></html>
